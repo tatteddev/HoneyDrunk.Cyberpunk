@@ -17,6 +17,7 @@ Honeypunk provides a **YAML‑first pipeline** for authoring and packaging Visua
 - **Semantic Remapping**: Role → color assignment (`tools/mappings.yaml`, `tools/roles.yaml`) applied via `apply_palette.py --semantic`.
 - **Dry‑Run & Audit**: Preview foreground/background changes and unused palette colors with `--dry-run --report`.
 - **Background Safety**: Flag-coded backgrounds (e.g. `05x00000000`) preserved.
+- **Theme Extraction**: Dump any existing `.vsix` or `.pkgdef` theme to editable YAML via `tools/extract_theme.py`.
 - **Example Sources**: Reference layouts (`example/OneDarkPro2026.yaml`, `example/HoneyDrunkCyberpunk.json`).
 - **Fast Packaging**: Build VSIX for 17.x through 2026 previews with one command.
 
@@ -65,11 +66,64 @@ python build_vsix.py -i Honeypunk.yaml -o Honeypunk
 - `Honeypunk.yaml` - shipping theme showcasing coverage and Honeydrunk palette.
 - `build_vsix.py` - CLI packager that converts YAML into a VSIX.
 - `tools/apply_palette.py` - helper that normalizes colors in the YAML to match `docs/palette.md`.
+- `tools/extract_theme.py` - extracts an existing `.vsix` or `.pkgdef` theme into Honeypunk YAML.
+- `tools/export_palette.py` - exports the palette to Lua (Neovim), JSON, or TOML for porting to other editors.
 - `tools/mappings.yaml` - semantic role → classification keys mapping.
 - `tools/roles.yaml` - semantic role → palette color (foreground/background) assignment.
 - `docs/palette.md` - reference table describing every palette color and its intent.
 - `example/OneDarkPro2026.yaml` - structural source used to ensure no sections are missing.
 - `example/HoneyDrunkCyberpunk.json` - VS Code theme that inspired Honeypunk's mood.
+
+## Extracting an Existing Theme
+
+Don't want to start from scratch? Extract any installed Visual Studio theme into editable YAML:
+
+```powershell
+# From a .vsix file
+python tools/extract_theme.py -i SomeTheme.vsix -o MyTheme.yaml
+
+# From a raw .pkgdef file
+python tools/extract_theme.py -i extension.pkgdef -o MyTheme.yaml
+```
+
+This produces a fully valid Honeypunk YAML that you can tweak and rebuild:
+
+```powershell
+# Edit MyTheme.yaml to your liking, then rebuild
+python build_vsix.py -i MyTheme.yaml -o MyTheme
+```
+
+Omit `-o` to print the YAML to stdout for quick inspection.
+
+## Porting the Palette to Other Editors
+
+The Honeypunk palette is MIT-licensed — you're free to use it in themes for any editor.
+Use `export_palette.py` to get the colors in a format your editor expects:
+
+```powershell
+# Lua table for Neovim colorschemes
+python tools/export_palette.py --format lua -o palette.lua
+
+# JSON for VS Code, Sublime, etc.
+python tools/export_palette.py --format json -o palette.json
+
+# TOML for Helix, Zed, etc.
+python tools/export_palette.py --format toml -o palette.toml
+```
+
+For a **Neovim** theme, the Lua output is ready to drop into your colorscheme plugin:
+
+```lua
+-- lua/honeypunk/palette.lua (generated)
+local p = require('honeypunk.palette')
+vim.api.nvim_set_hl(0, 'Function',  { fg = p.neon_yellow })
+vim.api.nvim_set_hl(0, 'String',    { fg = p.neon_pink })
+vim.api.nvim_set_hl(0, 'Comment',   { fg = p.slate_light })
+vim.api.nvim_set_hl(0, 'Type',      { fg = p.chrome_teal })
+vim.api.nvim_set_hl(0, 'Normal',    { fg = p.off_white, bg = p.deep_space })
+```
+
+If you publish a port, a credit/link back is appreciated but not required.
 
 ## Theme Authoring
 
